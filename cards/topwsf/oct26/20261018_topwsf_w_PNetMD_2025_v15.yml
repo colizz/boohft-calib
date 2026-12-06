@@ -1,0 +1,28 @@
+extends:
+  - ../base.yml
+  - ../common/samples_run3late.yml
+  - ../common/custom_selection_run3.yml
+
+routine_name: 20261018_topwsf_w_PNetMD
+category: w
+year: 2025
+nano_version: v15
+sample_base: /home/pku/licq/hcc/new/samples/trees_sf/20261018_NanoCpp_ntuple_muon
+
+tagger:
+  label: ParticleNet-MD WvsQCD
+  type: w
+  expr: (fj_1_particleNetLegacy_Xcc + fj_1_particleNetLegacy_Xqq) / (fj_1_particleNetLegacy_Xcc + fj_1_particleNetLegacy_Xqq + fj_1_particleNetLegacy_QCD)
+  span: [0.0, 1.0]
+  wps:
+    mistag5pct: [0.8951, 1.0]
+    mistag2p5pct: [0.9403, 1.0]
+    mistag1pct: [0.9705, 1.0]
+    mistag0p5pct: [0.9824, 1.0]
+    mistag0p25pct: [0.9893, 1.0]
+    mistag0p1pct: [0.9941, 1.0]
+
+fit_pt_bins:
+  - [200, 300]
+  - [300, 400]
+  - [400, 800]

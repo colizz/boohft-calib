@@ -1,0 +1,28 @@
+extends:
+  - ../base.yml
+  - ../common/samples_run2.yml
+
+routine_name: 20261018_topwsf_top_PNetWMass
+category: top
+year: 2016APV
+nano_version: v15
+sample_base: /home/pku/licq/hcc/new/samples/trees_sf/20261018_NanoCpp_ntuple_muon
+
+tagger:
+  label: ParticleNet (w/mass) TopVsQCD
+  type: top
+  expr: fj_1_particleNetWithMass_TvsQCD
+  span: [0.0, 1.0]
+  wps:
+    mistag5pct: [0.1009, 1.0]
+    mistag2p5pct: [0.2991, 1.0]
+    mistag1pct: [0.6626, 1.0]
+    mistag0p5pct: [0.8462, 1.0]
+    mistag0p25pct: [0.9336, 1.0]
+    mistag0p1pct: [0.9756, 1.0]
+
+fit_pt_bins:
+  - [300, 400]
+  - [400, 480]
+  - [480, 600]
+  - [600, 1200]

@@ -65,12 +65,20 @@ python routines/topwsf/scan_wp.py cards/topwsf/example_topwsf_w_PNetMD_2018_v9.y
 The script reads the YAML card, uses the configured `tagger.expr` and `tagger.type`, and scans nominal MC only. The hard-coded target background efficiencies are:
 
 ```text
-0.05, 0.025, 0.01, 0.005, 0.001
+0.05, 0.025, 0.01, 0.005, 0.0025, 0.001
 ```
 
 For `tagger.type: w`, `tp2` is treated as signal and all other MC processes are background. For `tagger.type: top`, `tp3` is treated as signal and all other MC processes are background.
 
-The scan applies the configured base selection plus the template mass and pT ranges from `template_mass_bins` and `template_pt_bins`. It uses nominal event weights:
+The scan reads only the `qcd-mg` group and applies the fixed selection
+`-2.4 < fj_1_eta < 2.4` and `400 <= fj_1_pt < 600` GeV. If the tagger label
+or expression contains `MD` (case insensitive), it also requires
+`65 <= fj_1_sdmass < 105` GeV for W or `105 <= fj_1_sdmass < 210` GeV for top.
+
+The QCD samples are sorted by HT. The lowest HT bin is skipped, the next two readable
+bins are read in full, and the remaining bins use their first 10% of entries.
+
+The scan uses nominal event weights:
 
 ```text
 genWeight * xsecWeight * puWeight * lumi

@@ -22,7 +22,7 @@ from routines.topwsf.common import dataset_key, mc_sample_group_map, resolve_sam
 from utils.tools import eval_expr, expression_names
 
 
-TARGET_BACKGROUND_EFFICIENCIES = [0.05, 0.025, 0.01, 0.005, 0.001]
+TARGET_BACKGROUND_EFFICIENCIES = [0.05, 0.025, 0.01, 0.005, 0.0025, 0.001]
 STEP_SIZE = 200_000
 N_WORKERS = 2
 QCD_SCAN_GROUP = "qcd-mg"
@@ -266,21 +266,20 @@ def _scan_one_file(path, meta, cfg, xsec_weights, signal_process, branches):
     scores = []
     weights = []
     entry_stop = meta.get("entry_stop")
-    for events in uproot.iterate(
-        f"{path}:Events",
-        expressions=read_branches,
-        step_size=STEP_SIZE,
-        entry_stop=entry_stop,
-        library="ak",
-        handler=MemmapSource,
-    ):
-        events, bkg_mask = _selected_background(events, cfg, group, signal_process)
-        if len(events) == 0 or not ak.any(bkg_mask):
-            continue
-        tagger = eval_expr(cfg.tagger.expr, events)
-        weight = _event_weight(events, cfg, meta, xsec_weights)
-        scores.append(_as_numpy(tagger[bkg_mask]).astype(float))
-        weights.append(_as_numpy(weight[bkg_mask]).astype(float))
+    with uproot.open(path, handler=MemmapSource) as root_file:
+        for events in root_file["Events"].iterate(
+            expressions=read_branches,
+            step_size=STEP_SIZE,
+            entry_stop=entry_stop,
+            library="ak",
+        ):
+            events, bkg_mask = _selected_background(events, cfg, group, signal_process)
+            if len(events) == 0 or not ak.any(bkg_mask):
+                continue
+            tagger = eval_expr(cfg.tagger.expr, events)
+            weight = _event_weight(events, cfg, meta, xsec_weights)
+            scores.append(_as_numpy(tagger[bkg_mask]).astype(float))
+            weights.append(_as_numpy(weight[bkg_mask]).astype(float))
 
     if not scores:
         return np.array([], dtype=float), np.array([], dtype=float)
@@ -303,6 +302,8 @@ def _weighted_survival_thresholds(scores, weights, targets):
     finite = np.isfinite(scores) & np.isfinite(weights)
     scores = scores[finite]
     weights = weights[finite]
+    if scores.size == 0:
+        raise RuntimeError("No finite background scores and weights remain.")
     order = np.argsort(scores)[::-1]
     scores = scores[order]
     weights = weights[order]
@@ -310,7 +311,9 @@ def _weighted_survival_thresholds(scores, weights, targets):
     starts = np.flatnonzero(np.r_[True, scores[1:] != scores[:-1]])
     grouped_scores = scores[starts]
     grouped_weights = np.add.reduceat(weights, starts)
-    cumulative = np.cumsum(grouped_weights)
+    # Match the template pass selection: cut < score <= 1.0.
+    passing_weights = np.where(grouped_scores <= 1.0, grouped_weights, 0.0)
+    cumulative = np.r_[0.0, np.cumsum(passing_weights)[:-1]]
     total = float(np.sum(weights))
     if abs(total) <= 1e-20:
         raise RuntimeError("Total signed background yield is zero.")
